@@ -28,26 +28,29 @@ export interface TriageResult {
 }
 
 /**
- * Removes zero-width characters, Unicode bidi overrides, and non-printable
- * control characters that can obscure prompt-injection payloads or UI text.
+ * Removes ASCII control characters, zero-width spaces, Unicode bidi overrides,
+ * and BOM characters while explicitly PRESERVING ZWNJ (`\u200C`) and ZWJ (`\u200D`)
+ * required for authentic Hindi (Devanagari) and Punjabi (Gurmukhi) script rendering.
  */
 export function stripZeroWidthAndBidi(value: string): string {
   return value
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '');
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '');
 }
 
 /**
- * Normalizes untrusted citizen input using Unicode NFC, strips invisible
- * zero-width/bidi characters, and enforces an upper length bound.
+ * Normalizes untrusted citizen input using Unicode NFC, converts CRLF/CR to LF,
+ * strips control/bidi characters (preserving Hindi/Punjabi ZWJ & ZWNJ), and
+ * enforces an upper length bound.
  */
 export function normalizeCitizenText(
   value: unknown,
   maxLength: number = LIMITS.MAX_TEXT_LENGTH
 ): string {
   if (typeof value !== 'string') return '';
-  return stripZeroWidthAndBidi(value.normalize('NFC')).trim().slice(0, maxLength);
+  const normalizedNewlines = value.replace(/\r\n?/g, '\n');
+  return stripZeroWidthAndBidi(normalizedNewlines.normalize('NFC')).trim().slice(0, maxLength);
 }
 
 /**
@@ -122,6 +125,14 @@ function sanitizeStringArray(val: unknown, fallback: string[], maxItems = 4): st
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
+/** Strictly coerces numeric fields while rejecting booleans (`true`/`false` are not numbers). */
+function parseStrictNumber(value: unknown): number {
+  if (typeof value === 'boolean' || value === null || value === undefined || value === '') {
+    return Number.NaN;
+  }
+  return Number(value);
+}
+
 /**
  * Normalizes, clamps, and sanitizes raw model JSON into a guaranteed-valid
  * `TriageResult` matching the CivicPulse contract. Any unexpected extra fields
@@ -132,12 +143,12 @@ export function normalizeTriageResult(raw: Record<string, unknown>): TriageResul
   const category = (VALID_CATEGORIES.find((c) => c.toLowerCase() === rawCat.toLowerCase()) ??
     'Road') as HazardCategory;
 
-  const numSeverity = Number(raw.severity);
+  const numSeverity = parseStrictNumber(raw.severity);
   const severity = Math.min(
     100,
     Math.max(1, Math.round(Number.isFinite(numSeverity) && numSeverity !== 0 ? numSeverity : 65))
   );
-  const numConf = Number(raw.confidence);
+  const numConf = parseStrictNumber(raw.confidence);
   const confidence = Math.min(
     100,
     Math.max(1, Math.round(Number.isFinite(numConf) && numConf !== 0 ? numConf : 85))
@@ -151,13 +162,13 @@ export function normalizeTriageResult(raw: Record<string, unknown>): TriageResul
       ? rawTier
       : derivedTier;
 
-  const numCost = Number(raw.estimated_cost_inr);
+  const numCost = parseStrictNumber(raw.estimated_cost_inr);
   const estimatedCost =
     Number.isFinite(numCost) && numCost > 0
       ? Math.min(100_000_000, Math.max(500, Math.round(numCost)))
       : 12000;
 
-  const numAffected = Number(raw.affected_people_estimate);
+  const numAffected = parseStrictNumber(raw.affected_people_estimate);
   const affectedPeople =
     Number.isFinite(numAffected) && numAffected > 0
       ? Math.min(1_000_000, Math.max(10, Math.round(numAffected)))

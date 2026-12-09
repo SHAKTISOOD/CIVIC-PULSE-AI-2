@@ -145,6 +145,7 @@ function createSdkGateway(ai: GoogleGenAI): GeminiGateway {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema,
+        maxOutputTokens: LIMITS.MAX_OUTPUT_TOKENS,
       };
       if (useLowThinking) {
         config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };

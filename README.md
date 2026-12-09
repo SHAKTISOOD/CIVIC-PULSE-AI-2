@@ -2,7 +2,7 @@
 
 > **From Civic Chaos to Structured Municipal Action — Turning Unstructured Citizen Hazard Reports into Verified, SLA-Tracked Dispatch Dossiers.**
 
-`[Build: Vite + TypeScript]` `[Tests: 68 / 68 Passing]` `[Coverage: 89.45% Lines | 83.37% Branches | 91.57% Funcs]` `[WCAG 2.2 AA]` `[Security: OWASP Hardened]` `[License: MIT]`
+`[Build: Vite + TypeScript]` `[Tests: 76 / 76 Passing]` `[Coverage: 90.15% Lines | 85.03% Branches | 91.94% Funcs]` `[WCAG 2.2 AA]` `[Security: OWASP Hardened]` `[License: MIT]`
 
 ---
 
@@ -140,26 +140,26 @@ CivicPulse AI adapts its triage severity, SLA window, department routing, emerge
 
 ## 11. Security
 
-See [`SECURITY.md`](./SECURITY.md) for our full threat model and vulnerability disclosure policy. Key controls:
-- **Zero Hardcoded Secrets**: All API keys, DB URLs, and admin passphrases are loaded server-side from environment variables (`server/config.ts`); recursive log redaction strips `Bearer` tokens, API keys (`AIza…`/`AQ.…`), and PostgreSQL credentials.
-- **OWASP Hardening**: Strict CSP (`default-src 'none'; frame-ancestors 'none'` on `/api/*`), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on admin endpoints, allowlisted CORS/Origin CSRF guard, route-scoped JSON body limits, and prototype-pollution (`__proto__`/`constructor`/`prototype`) rejection.
-- **Auth & Abuse Protection**: `scrypt` password hashing with random salts, `crypto.timingSafeEqual` verification, HMAC-SHA256 stateless Bearer tokens, 8-attempt brute-force lockout (`429`), and memory-bounded tiered API rate limiters.
-- **Input & Output Safety**: Unicode NFC normalization + zero-width/bidi stripping, raster-only MIME + base64 validation (blocks SVG XSS), CSV/TSV formula neutralization (`=`, `+`, `-`, `@`), prompt XML fencing (`<citizen_report>`), HTML/URI stripping + unknown-key dropping on AI outputs, and SHA-384 Subresource Integrity (SRI) on CDN scripts.
+See [`SECURITY.md`](./SECURITY.md) for our STRIDE threat model, privacy notice, honest limitations, and vulnerability disclosure policy. Key controls:
+- **Zero Hardcoded Secrets**: All API keys, DB URLs, and admin passphrases are loaded exclusively server-side (`server/config.ts`, ignoring `VITE_`-prefixed vars and rejecting keys with whitespace; `loadRuntimeConfig().toJSON()` redacts keys); recursive log redaction strips `Bearer` tokens, API keys (`AIza…`/`AQ.…`), and PostgreSQL credentials.
+- **OWASP Hardening**: Strict CSP (`default-src 'none'; frame-ancestors 'none'` on `/api/*`), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy: same-origin`, `Cache-Control: no-store` and `X-Request-Id` on all `/api/*` routes, allowlisted CORS/Origin CSRF guard, route-scoped JSON body limits, JSON nesting depth (≤ 6) & key-count (≤ 80) DoS guards, and prototype-pollution (`__proto__`/`constructor`/`prototype`) rejection.
+- **Auth & Abuse Protection**: `scrypt` password hashing with random salts, `crypto.timingSafeEqual` verification, HMAC-SHA256 stateless Bearer tokens, 8-attempt brute-force lockout (`429`), and memory-bounded tiered API rate limiters with `Retry-After`.
+- **Input & Output Safety**: Unicode NFC + CRLF normalization, control/bidi stripping that **preserves Hindi/Punjabi ZWJ & ZWNJ**, strict boolean-vs-number validation, over-long prompt rejection (`400` without slicing closing delimiters), `maxOutputTokens: 1024`, raster-only MIME + base64 validation (blocks SVG XSS), CSV/TSV formula neutralization (`=`, `+`, `-`, `@`), prompt XML fencing (`<citizen_report>`), HTML/URI stripping + unknown-key dropping on AI outputs, and SHA-384 Subresource Integrity (SRI) on CDN scripts.
 
 ---
 
 ## 12. Accessibility (WCAG 2.2 AA)
 
-- Semantic HTML5 landmarks (`<header>`, `<nav>`, `<main id="main-content">`, `<section>`, `<article>`, `<footer>`) with a single `<h1>`, logical heading hierarchy, and `<th scope="col">` data table headers.
+- Semantic HTML5 landmarks (`<header>`, `<nav>`, `<main id="main-content">`, `<section>`, `<article>`, `<footer>`) with a single `<h1>`, logical heading hierarchy, `<th scope="col">` data table headers, `<noscript>` emergency-helpline fallback, and `lang="hi"` / `lang="pa"` language-of-parts attributes.
 - Keyboard-accessible **Skip to main content** link (`.skip-link`), high-visibility `3px` `:focus-visible` indicator rings (≥ 3:1 contrast), keyboard-operable dropzone and modals (`Escape` to close).
-- Accessible form controls with `maxLength={1200}`, `aria-describedby` helper/character-count hints, `aria-invalid`, `aria-live="polite"` triage updates, `role="alert"` + `aria-live="assertive"` error toasts, and `aria-busy` dispatch states.
+- Accessible form controls with `maxLength={1200}`, `aria-describedby` helper/character-count hints, `aria-invalid`, `aria-pressed` on language toggles, `aria-live="polite"` triage updates, `role="alert"` + `aria-live="assertive"` error toasts, and `aria-busy` dispatch states.
 - Automated **WCAG relative-luminance contrast tests** verifying ≥ 4.5:1 normal-text contrast across light/dark themes, plus built-in **Dark Mode**, **`A+` Large Text (112% scale)**, trilingual **Text-to-Speech**, `@media (prefers-reduced-motion: reduce)`, and `@media (prefers-contrast: more)`.
 
 ---
 
 ## 13. Efficiency
 
-- **Zero Extra Runtime Dependencies**: Test suite and V8 coverage gate run natively on Node 22 (`node:test` + `tsx --test --experimental-test-coverage --test-coverage-lines=85`).
+- **Zero Extra Runtime Dependencies**: Test suite and V8 coverage gate run natively on Node 22 (`node:test` + `tsx --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=85`).
 - **Gemini Quota & Latency Protection**: Singleton `GoogleGenAI` client reuse per key, `ThinkingLevel.LOW` on primary model, bounded 64-entry SHA-256 LRU TTL cache (5 min) eliminating duplicate upstream calls, and client-side instant deterministic triage (`500` runs in **< 26 ms**).
 - **Lean Payload & Storage**: Client-side JPEG compression (≤ 1280px), deferred third-party scripts, GPU-composited CSS animations, and repository footprint **< 1 MB** (excluding `node_modules`/`dist`).
 
@@ -176,24 +176,24 @@ npm run lint          # TypeScript strict typecheck (tsc --noEmit)
 npm run build         # Production Vite bundle verification
 ```
 
-**Latest Verified Run** (`npm run test:coverage` — **68 / 68 passing**, **0 failures**, **~4.2s total**, hard `--test-coverage-lines=85` gate **PASSED**):
+**Latest Verified Run** (`npm run test:coverage` — **76 / 76 passing**, **0 failures**, **~5.5s total**, hard `--test-coverage-lines=90 --test-coverage-branches=85` gate **PASSED**):
 
 | Module | Line % | Branch % | Function % |
 | --- | ---: | ---: | ---: |
-| `server/parsing.ts` | 98.08% | 98.28% | 100.00% |
-| `server/prompts.ts` | 95.86% | 100.00% | 100.00% |
+| `server/parsing.ts` | 98.17% | 98.39% | 100.00% |
+| `server/security.ts` | 97.29% | 89.17% | 100.00% |
 | `server/adminRoutes.ts` | 95.67% | 76.27% | 100.00% |
+| `server/prompts.ts` | 95.27% | 100.00% | 100.00% |
 | `server/errors.ts` | 94.69% | 85.19% | 100.00% |
 | `server/fallback.ts` | 93.38% | 71.43% | 50.00% |
+| `server/config.ts` | 93.22% | 93.33% | 100.00% |
 | `src/lib/civicLogic.ts` | 91.31% | 82.14% | 97.67% |
-| `server/security.ts` | 90.88% | 77.91% | 100.00% |
-| `server/config.ts` | 90.63% | 100.00% | 100.00% |
-| `server/createApiApp.ts` | 87.55% | 65.79% | 90.00% |
-| `server/gemini.ts` | 86.40% | 87.78% | 83.33% |
+| `server/createApiApp.ts` | 88.19% | 70.27% | 90.91% |
+| `server/gemini.ts` | 86.17% | 87.78% | 83.33% |
 | `server/adminAuth.ts` | 86.09% | 76.47% | 100.00% |
 | `server/store.ts` | 81.76% | 92.06% | 100.00% |
 | `server/neonStore.ts` | 65.60% | 67.39% | 61.54% |
-| **All Tracked Files** | **89.45%** | **83.37%** | **91.57%** |
+| **All Tracked Files** | **90.15%** | **85.03%** | **91.94%** |
 
 ---
 
@@ -282,7 +282,7 @@ npm run dev
 | **Chaos → Action Bridge** | Converts raw citizen photos, multilingual voice notes, and text into structured JSON triage, GPS-verified department work orders, and PDF+QR escalation dossiers |
 | **Problem Alignment** | Built specifically for Indian municipal workflows (PWD, Electricity, Drainage, Sanitation; EN/HI/PA; 112/101/100/1912 emergency helplines; 50m duplicate detection; L1–L4 SLA escalation) |
 | **Code Quality** | Clean modular TypeScript architecture (`config.ts`, `errors.ts`, `prompts.ts`, `parsing.ts`, `fallback.ts`, `gemini.ts`, `adminRoutes.ts`, all < 300 lines; 0 `tsc --noEmit` errors) |
-| **Testing** | 68 automated unit, integration, boundary, 30-class adversarial, WCAG contrast, DB outage, and micro-benchmark tests (`89.45%` lines, `83.37%` branches, `91.57%` funcs; hard 85% CI line gate) |
+| **Testing** | 76 automated unit, integration, boundary, 30-class adversarial, threat-ID security, WCAG contrast, DB outage, and micro-benchmark tests (`90.15%` lines, `85.03%` branches, `91.94%` funcs; hard 90%/85% CI gate) |
 | **Security** | OWASP CSP/headers, `scrypt` + HMAC RBAC, 8-attempt lockout, tiered rate limits, Unicode NFC + zero-width stripping, prototype-pollution guard, recursive log redaction, XML prompt fencing, 0 audit vulns |
 | **Accessibility** | WCAG 2.2 AA contrast-verified palette, landmarks, skip link, 3px `:focus-visible`, `scope="col"` tables, `aria-describedby`/`aria-invalid` form hints, `prefers-reduced-motion`, `prefers-contrast: more`, Dark Mode, `A+` Large Text, TTS |
 | **Efficiency** | Zero extra runtime deps, singleton Gemini client, 64-entry LRU TTL cache, < 26 ms for 500 local triage runs, < 1 MB repo size |

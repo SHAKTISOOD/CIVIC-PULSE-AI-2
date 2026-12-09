@@ -26,12 +26,15 @@ export const ALLOWED_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set([
   'image/webp',
 ]);
 
-/** Upper input, cache, retry, and timeout bounds. */
+/** Upper input, JSON structure, output token, cache, retry, and timeout bounds. */
 export const LIMITS = {
   MAX_TEXT_LENGTH: 4000,
   MAX_CITIZEN_NOTES_LENGTH: 1200,
   MAX_BASE64_LENGTH: 10 * 1024 * 1024, // ~7.5MB decoded image
   MAX_PARTS_PER_REQUEST: 4,
+  MAX_OUTPUT_TOKENS: 1024,
+  MAX_JSON_DEPTH: 6,
+  MAX_JSON_KEYS: 80,
   MAX_CACHE_ENTRIES: 64,
   CACHE_TTL_MS: 5 * 60_000,
   MAX_ATTEMPTS_PER_MODEL: 2,
@@ -41,16 +44,21 @@ export const LIMITS = {
 } as const;
 
 export interface RuntimeConfig {
-  geminiApiKey: string;
-  geminiConfigured: boolean;
-  isVertexExpress: boolean;
-  primaryModel: string;
-  fallbackModel: string;
-  enforceHttps: boolean;
-  nodeEnv: string;
+  readonly geminiApiKey: string;
+  readonly geminiConfigured: boolean;
+  readonly isVertexExpress: boolean;
+  readonly primaryModel: string;
+  readonly fallbackModel: string;
+  readonly enforceHttps: boolean;
+  readonly nodeEnv: string;
+  toJSON(): Record<string, unknown>;
 }
 
-/** Resolves the configured Gemini/Vertex API key from standard environment variables. */
+/**
+ * Resolves the configured Gemini/Vertex API key from server-side environment
+ * variables only (never reads client-exposed `VITE_` variables).
+ * Rejects empty strings, placeholder values, and keys containing whitespace.
+ */
 export function resolveGeminiApiKey(env: NodeJS.ProcessEnv = process.env): string {
   const candidates = [
     env.GEMINI_API_KEY,
@@ -59,12 +67,11 @@ export function resolveGeminiApiKey(env: NodeJS.ProcessEnv = process.env): strin
     env.GOOGLE_AI_API_KEY,
     env.GEMINI_API,
     env.API_KEY,
-    env.VITE_GEMINI_API_KEY,
   ];
   for (const raw of candidates) {
     if (!raw) continue;
     const cleaned = raw.trim().replace(/^["']|["']$/g, '').trim();
-    if (cleaned && cleaned !== 'MY_GEMINI_API_KEY') {
+    if (cleaned && cleaned !== 'MY_GEMINI_API_KEY' && !/\s/.test(cleaned)) {
       return cleaned;
     }
   }
@@ -81,10 +88,13 @@ export function isGeminiConfigured(env: NodeJS.ProcessEnv = process.env): boolea
   return resolveGeminiApiKey(env).length > 0;
 }
 
-/** Builds a validated snapshot of runtime server configuration. */
+/**
+ * Builds a validated snapshot of runtime server configuration whose `toJSON()`
+ * representation always redacts the raw API key so accidental logging cannot leak it.
+ */
 export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
   const geminiApiKey = resolveGeminiApiKey(env);
-  return {
+  const config: RuntimeConfig = {
     geminiApiKey,
     geminiConfigured: geminiApiKey.length > 0,
     isVertexExpress: isVertexExpressKey(geminiApiKey),
@@ -92,5 +102,17 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     fallbackModel: FALLBACK_GEMINI_MODEL,
     enforceHttps: env.ENFORCE_HTTPS === 'true',
     nodeEnv: env.NODE_ENV ?? 'development',
+    toJSON() {
+      return {
+        geminiApiKey: geminiApiKey ? '[REDACTED]' : '',
+        geminiConfigured: this.geminiConfigured,
+        isVertexExpress: this.isVertexExpress,
+        primaryModel: this.primaryModel,
+        fallbackModel: this.fallbackModel,
+        enforceHttps: this.enforceHttps,
+        nodeEnv: this.nodeEnv,
+      };
+    },
   };
+  return config;
 }

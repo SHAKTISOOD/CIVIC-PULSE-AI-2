@@ -22,12 +22,12 @@ npm run build
 
 | Metric | Gate / Target | Current Verified Result |
 | --- | --- | --- |
-| Test pass rate | 100% (0 skipped, 0 failures) | **68 / 68 passing (100%)** |
-| Overall line coverage | **≥ 85% hard CI gate** (`--test-coverage-lines=85`) | **89.45%** |
-| Overall branch coverage | ≥ 80% | **83.37%** |
-| Overall function coverage | ≥ 85% | **91.57%** |
-| Core parsing / prompt modules | ≥ 90% lines | **`parsing.ts` 98.08%, `prompts.ts` 95.86%** |
-| Full suite runtime | < 10 s | **~4.2 s** |
+| Test pass rate | 100% (0 skipped, 0 failures) | **76 / 76 passing (100%)** |
+| Overall line coverage | **≥ 90% hard CI gate** (`--test-coverage-lines=90`) | **90.15%** |
+| Overall branch coverage | **≥ 85% hard CI gate** (`--test-coverage-branches=85`) | **85.03%** |
+| Overall function coverage | ≥ 85% | **91.94%** |
+| Core parsing / security / prompt modules | ≥ 90% lines | **`parsing.ts` 98.17%, `security.ts` 97.29%, `prompts.ts` 95.27%** |
+| Full suite runtime | < 10 s | **~5.5 s** |
 
 ## Test Suite Architecture
 

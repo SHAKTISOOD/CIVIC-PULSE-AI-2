@@ -18,6 +18,7 @@ import {
 } from './gemini.ts';
 import { PersistentTicketRepository } from './neonStore.ts';
 import {
+  attachRequestId,
   createCorsAndOriginGuard,
   createRateLimiter,
   createSecurityHeadersMiddleware,
@@ -42,8 +43,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  // SECURITY: Apply OWASP security headers and strict allowlisted CORS / cross-origin guard
+  // SECURITY: Apply OWASP security headers, request IDs, and strict allowlisted CORS / cross-origin guard
   app.use(createSecurityHeadersMiddleware());
+  app.use('/api', attachRequestId);
   app.use('/api', createCorsAndOriginGuard());
 
   // SECURITY: Route-scoped JSON body size limits (prevent 15MB DoS on auth/admin endpoints)
@@ -84,6 +86,11 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
 
   app.use('/api', apiGeneralLimiter);
 
+  // Constant lightweight liveness endpoint (never calls external APIs or DB)
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, status: 'healthy' });
+  });
+
   // Health & Gemini triage routes
   app.get('/api/gemini/status', (_req, res) => {
     res.json({
@@ -96,6 +103,13 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   app.post('/api/gemini', geminiLimiter, geminiJsonParser, rejectDangerousBodyKeys, async (req, res) => {
     try {
       const body = (req.body ?? {}) as TriageRequestInput;
+      if (typeof body.notes === 'string' && body.notes.length > LIMITS.MAX_TEXT_LENGTH) {
+        res.status(400).json({
+          ok: false,
+          error: `Hazard description exceeds maximum length of ${LIMITS.MAX_TEXT_LENGTH} characters.`,
+        });
+        return;
+      }
       const { result, model } = await runCivicTriageWithGemini(body, geminiOptions);
       res.json({ ok: true, model, result });
     } catch (error) {

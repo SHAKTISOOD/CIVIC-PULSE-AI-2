@@ -1440,8 +1440,8 @@ export default function App() {
                   onChange={handleUiLangChange}
                 >
                   <option value="en">🌐 EN</option>
-                  <option value="hi">🌐 हिन्दी</option>
-                  <option value="pa">🌐 ਪੰਜਾਬੀ</option>
+                  <option value="hi" lang="hi">🌐 हिन्दी</option>
+                  <option value="pa" lang="pa">🌐 ਪੰਜਾਬੀ</option>
                 </select>
 
                 <select
@@ -1746,8 +1746,8 @@ export default function App() {
                           onChange={(e) => setVoiceLang(e.target.value)}
                         >
                           <option value="en-IN">English (en-IN)</option>
-                          <option value="hi-IN">हिन्दी (hi-IN)</option>
-                          <option value="pa-IN">ਪੰਜਾਬੀ (pa-IN)</option>
+                          <option value="hi-IN" lang="hi">हिन्दी (hi-IN)</option>
+                          <option value="pa-IN" lang="pa">ਪੰਜਾਬੀ (pa-IN)</option>
                         </select>
                         <button
                           type="button"
@@ -2254,6 +2254,8 @@ export default function App() {
                           <button
                             key={code}
                             type="button"
+                            lang={code}
+                            aria-pressed={letterLang === code}
                             className={`lang-btn ${letterLang === code ? 'active' : ''}`}
                             onClick={() => setLetterLang(code)}
                           >
@@ -2265,6 +2267,7 @@ export default function App() {
 
                     <textarea
                       className="letter-box"
+                      lang={letterLang}
                       aria-label="Official Grievance Letter"
                       value={grievanceDraft}
                       onChange={(e) => setGrievanceDraft(e.target.value)}

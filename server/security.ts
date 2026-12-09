@@ -1,5 +1,7 @@
-// SECURITY: Centralized Express security middleware (headers, CORS/origin guard, rate limiting, prototype-pollution & error guards)
+// SECURITY: Centralized Express security middleware (headers, CORS/origin guard, rate limiting, JSON depth/key/prototype-pollution & error guards)
+import crypto from 'node:crypto';
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express';
+import { LIMITS } from './config.ts';
 
 const DANGEROUS_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const SENSITIVE_LOG_KEY_RE = /pass(word|phrase)?|token|secret|auth(orization)?|api[_-]?key|cookie/i;
@@ -28,7 +30,64 @@ export function hasDangerousKeys(value: unknown, depth = 0): boolean {
 }
 
 /**
- * SECURITY: Express middleware rejecting payloads with prototype-pollution keys or non-object JSON roots.
+ * SECURITY: Enforces upper bounds on parsed JSON nesting depth and total key count
+ * to defend against deeply nested or key-bomb DoS payloads.
+ */
+export function validateJsonStructure(
+  value: unknown,
+  maxDepth: number = LIMITS.MAX_JSON_DEPTH,
+  maxKeys: number = LIMITS.MAX_JSON_KEYS
+): { ok: true } | { ok: false; reason: string } {
+  let keyCount = 0;
+
+  const visit = (node: unknown, depth: number): string | null => {
+    if (depth > maxDepth) {
+      return 'Request payload exceeds maximum nesting depth.';
+    }
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      if (node.length > maxKeys) {
+        return 'Request payload array exceeds maximum item count.';
+      }
+      for (const item of node) {
+        const err = visit(item, depth + 1);
+        if (err) return err;
+      }
+      return null;
+    }
+    const keys = Object.keys(node as Record<string, unknown>);
+    keyCount += keys.length;
+    if (keyCount > maxKeys) {
+      return 'Request payload exceeds maximum property count.';
+    }
+    for (const key of keys) {
+      if (DANGEROUS_OBJECT_KEYS.has(key)) {
+        return 'Request contains disallowed property keys.';
+      }
+      const err = visit((node as Record<string, unknown>)[key], depth + 1);
+      if (err) return err;
+    }
+    return null;
+  };
+
+  const err = visit(value, 0);
+  return err ? { ok: false, reason: err } : { ok: true };
+}
+
+/**
+ * SECURITY: Attaches a unique per-request correlation ID (`X-Request-Id`) so
+ * error logs can be traced without exposing stack traces to clients.
+ */
+export const attachRequestId: RequestHandler = (req, res, next) => {
+  const id = crypto.randomUUID();
+  (req as Request & { requestId?: string }).requestId = id;
+  res.setHeader('X-Request-Id', id);
+  next();
+};
+
+/**
+ * SECURITY: Express middleware rejecting non-object JSON roots, prototype-pollution keys,
+ * excessive nesting depth, and oversized key counts with generic messages that never echo input.
  */
 export const rejectDangerousBodyKeys: RequestHandler = (req, res, next) => {
   if (req.body !== undefined && req.body !== null) {
@@ -36,8 +95,9 @@ export const rejectDangerousBodyKeys: RequestHandler = (req, res, next) => {
       res.status(400).json({ ok: false, error: 'Request body must be a JSON object.' });
       return;
     }
-    if (hasDangerousKeys(req.body)) {
-      res.status(400).json({ ok: false, error: 'Request contains disallowed property keys.' });
+    const check = validateJsonStructure(req.body);
+    if (!check.ok) {
+      res.status(400).json({ ok: false, error: check.reason });
       return;
     }
   }
@@ -180,7 +240,8 @@ export function buildCspHeader(): string {
 }
 
 /**
- * SECURITY: Adds OWASP-recommended security headers without breaking AI Studio iframe preview or third-party map tiles.
+ * SECURITY: Adds OWASP-recommended security headers including COOP, CORP,
+ * nosniff, Referrer-Policy, Permissions-Policy, and no-store on all `/api/*` routes.
  */
 export function createSecurityHeadersMiddleware(options?: {
   isProduction?: boolean;
@@ -194,6 +255,7 @@ export function createSecurityHeadersMiddleware(options?: {
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader(
       'Permissions-Policy',
       'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()'
@@ -206,10 +268,8 @@ export function createSecurityHeadersMiddleware(options?: {
 
     if (req.path.startsWith('/api/')) {
       res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-      if (req.path.startsWith('/api/admin/')) {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-        res.setHeader('Pragma', 'no-cache');
-      }
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
     } else {
       res.setHeader('Content-Security-Policy', appCsp);
     }
@@ -229,19 +289,22 @@ export interface RateLimitOptions {
   keyPrefix: string;
   maxKeys?: number;
   message?: string;
+  clockFn?: () => number;
 }
 
 /**
- * SECURITY: Memory-bounded sliding-window rate limiter for API & authentication endpoints.
+ * SECURITY: Memory-bounded sliding-window rate limiter for API & authentication endpoints,
+ * with injectable `clockFn` for deterministic window-reset tests.
  */
 export function createRateLimiter(options: RateLimitOptions): RequestHandler {
   const buckets = new Map<string, RateBucket>();
   const maxKeys = options.maxKeys ?? 5000;
+  const clockFn = options.clockFn ?? Date.now;
   const errorMsg =
     options.message ?? 'Too many requests from this network. Please slow down and try again shortly.';
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const now = Date.now();
+    const now = clockFn();
     const rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
     const key = `${options.keyPrefix}:${rawIp}`;
 
@@ -334,9 +397,11 @@ export function safeServerLog(
 }
 
 /**
- * SECURITY: Global Express JSON error handler hiding internal stack traces and malformed-JSON internals.
+ * SECURITY: Global Express JSON error handler hiding internal stack traces and
+ * preserving explicit 400 / 405 / 413 / 415 client status codes with request-ID logging.
  */
-export const jsonErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const jsonErrorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  const requestId = (req as Request & { requestId?: string }).requestId;
   const status =
     typeof err === 'object' && err !== null && 'status' in err
       ? Number((err as { status?: number }).status)
@@ -349,14 +414,29 @@ export const jsonErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => 
     return;
   }
 
+  if (status === 415) {
+    res.status(415).json({ ok: false, error: 'Unsupported media type. Use application/json.' });
+    return;
+  }
+
+  if (status === 405) {
+    res.status(405).json({ ok: false, error: 'HTTP method not allowed.' });
+    return;
+  }
+
   if (status === 400 || err instanceof SyntaxError) {
     res.status(400).json({ ok: false, error: 'Malformed JSON request payload.' });
     return;
   }
 
   safeServerLog('error', 'unhandled_api_error', {
+    requestId,
     status: Number.isFinite(status) ? status : 500,
     reason: err instanceof Error ? err.name : 'unknown',
   });
-  res.status(500).json({ ok: false, error: 'An internal server error occurred.' });
+  res.status(500).json({
+    ok: false,
+    error: 'An internal server error occurred.',
+    ...(requestId ? { requestId } : {}),
+  });
 };

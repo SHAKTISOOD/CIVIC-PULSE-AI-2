@@ -12,7 +12,7 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"tests/**/*.test.ts\" \"server/**/*.test.ts\" \"src/lib/**/*.test.ts\"",
-    "test:coverage": "tsx --test --experimental-test-coverage --test-coverage-lines=85 \"tests/**/*.test.ts\" \"server/**/*.test.ts\" \"src/lib/**/*.test.ts\""
+    "test:coverage": "tsx --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=85 \"tests/**/*.test.ts\" \"server/**/*.test.ts\" \"src/lib/**/*.test.ts\""
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
