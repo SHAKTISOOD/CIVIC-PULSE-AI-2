@@ -141,7 +141,7 @@ export default function App() {
   const [isRecording, setIsRecording] = useState(false);
   const [blurPrivacy, setBlurPrivacy] = useState(true);
   const [anonymousMode, setAnonymousMode] = useState(false);
-  const [consentChecked, setConsentChecked] = useState(true);
+  const [consentChecked, setConsentChecked] = useState(false);
   const [spoofDistanceKm, setSpoofDistanceKm] = useState<number | null>(null);
 
   // Smart Triage & Dispatch state
@@ -1779,7 +1779,7 @@ export default function App() {
                       />
                       <div
                         id="voice-notes-hint"
-                        className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 px-0.5"
+                        className="flex justify-between text-[10px] text-slate-500 dark:text-slate-200 mt-0.5 px-0.5"
                       >
                         <span>Include street landmark &amp; immediate risk</span>
                         <span>{description.length}/1200</span>
@@ -1818,7 +1818,7 @@ export default function App() {
                       />
                       <div
                         id="text-notes-hint"
-                        className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 px-0.5"
+                        className="flex justify-between text-[10px] text-slate-500 dark:text-slate-200 mt-0.5 px-0.5"
                       >
                         <span>Include street landmark &amp; immediate risk</span>
                         <span>{description.length}/1200</span>
@@ -1865,8 +1865,8 @@ export default function App() {
                   </div>
 
                   <div>
-                    <div className="samples-label">Quick Samples:</div>
-                    <div className="samples-grid">
+                    <div id="quick-samples-label" className="samples-label">Quick Samples:</div>
+                    <div className="samples-grid" role="group" aria-labelledby="quick-samples-label">
                       {(
                         [
                           ['pothole', 'Deep Pothole'],
@@ -1877,6 +1877,8 @@ export default function App() {
                         <button
                           key={key}
                           type="button"
+                          aria-label={`Select ${label} sample hazard`}
+                          aria-pressed={!isCustomUpload && selectedSample === key}
                           className={`sample-btn ${
                             !isCustomUpload && selectedSample === key ? 'selected' : ''
                           }`}
@@ -1954,7 +1956,7 @@ export default function App() {
                   </div>
 
                   <div className="report-footer-stack">
-                    <div className="dispatch-readiness-box">
+                    <div className="dispatch-readiness-box" role="status" aria-live="polite">
                       <div className="readiness-top">
                         <span className="readiness-title">
                           <span className="readiness-dot" aria-hidden="true" />
@@ -1978,8 +1980,8 @@ export default function App() {
                     >
                       <span>
                         {submitting
-                          ? '⏳ Dispatching Report…'
-                          : '🚀 Submit & Dispatch Report →'}
+                          ? '⏳ Submitting Report…'
+                          : '🚀 Submit Report →'}
                       </span>
                     </button>
                   </div>
@@ -1990,10 +1992,10 @@ export default function App() {
                 <section className="center-col anim-enter anim-delay-2" aria-label="Civic Hazard Triage Assessment">
                   <article className="analysis-shell" aria-live="polite" aria-atomic="false">
                     <div className="analysis-banner">
-                      <div className="banner-left">
+                      <div className="banner-left" role="status" aria-live="polite" aria-atomic="true">
                         <span className="check-circle" aria-hidden="true">✓</span>
                         <span>
-                          Smart Triage Complete • {analysis.tt}s
+                          Issue details identified
                         </span>
                       </div>
                       <div className="flex gap-1.5 items-center">
@@ -2131,19 +2133,19 @@ export default function App() {
 
                       <div className="dept-card">
                         <div>
-                          <div className="text-[11.5px] font-bold text-slate-300">
+                          <div className="text-[11.5px] font-bold text-slate-100">
                             🏛️ Department Routing
                           </div>
                           <div className="dept-name">
                             {analysis.department || activeDept.name}
                           </div>
-                          <div className="text-[10.5px] text-slate-400">
+                          <div className="text-[10.5px] text-slate-200">
                             Helpline: {activeDept.helpline} • {activeDept.email}
                           </div>
                         </div>
                         <div className="sla-row">
                           <div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[10px] text-slate-200">
                               Est. Resolution SLA
                             </div>
                             <div className="sla-val">{analysis.SLA}</div>
@@ -2243,7 +2245,7 @@ export default function App() {
                         <span aria-hidden="true">📄</span>
                         <span>Grievance Letter</span>
                       </h2>
-                      <div className="lang-switch">
+                      <div className="lang-switch" role="group" aria-label="Grievance letter language">
                         {(
                           [
                             ['en', 'English'],
@@ -2255,6 +2257,7 @@ export default function App() {
                             key={code}
                             type="button"
                             lang={code}
+                            aria-label={`Switch grievance letter language to ${label}`}
                             aria-pressed={letterLang === code}
                             className={`lang-btn ${letterLang === code ? 'active' : ''}`}
                             onClick={() => setLetterLang(code)}
@@ -2376,7 +2379,7 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        className="act-btn dispatch-btn"
+                        className="act-btn letter-dispatch-btn"
                         disabled={submitting}
                         onClick={() => void handleDispatchTicket()}
                       >
@@ -2738,7 +2741,7 @@ export default function App() {
                             <td>
                               {t.ward}
                               <br />
-                              <small className="text-slate-400">
+                              <small className="text-slate-200">
                                 {t.lat.toFixed(4)}°, {t.lng.toFixed(4)}°
                               </small>
                             </td>
@@ -3085,7 +3088,7 @@ export default function App() {
               {TOUR_STEPS[tourIdx].text}
             </p>
             <div className="flex justify-between items-center mt-1.5">
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-200">
                 Step {tourIdx + 1} of {TOUR_STEPS.length}
               </span>
               <div className="flex gap-2">

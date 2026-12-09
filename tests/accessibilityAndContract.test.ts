@@ -71,6 +71,20 @@ test('accessibility & HTML contract: lang, viewport, single H1, landmarks, skip 
   assert.ok(css.includes('@media (prefers-contrast: more)'), 'Missing prefers-contrast: more support');
   assert.ok(css.includes('[data-theme="dark"]'), 'Missing dark theme support');
   assert.ok(css.includes('[data-large-text="true"]'), 'Missing large text accessibility mode');
+
+  // Privacy opt-in, clear CTA hierarchy, plain-language copy, live regions, and target sizes
+  assert.ok(appTsx.includes('useState(false); //') || appTsx.includes('const [consentChecked, setConsentChecked] = useState(false);'), 'Consent checkbox must default to unchecked (explicit opt-in)');
+  assert.ok(!appTsx.includes('Submit & Dispatch Report'), 'Old primary CTA jargon should be replaced with Submit Report');
+  assert.ok(appTsx.includes('Submit Report'), 'Primary CTA should use plain-language Submit Report label');
+  assert.ok(!appTsx.includes('Smart Triage Complete'), 'Technical log phrasing should be replaced with Issue details identified');
+  assert.ok(appTsx.includes('Issue details identified'), 'Status banner should read Issue details identified');
+  assert.ok(appTsx.includes('className="act-btn letter-dispatch-btn"'), 'Grievance letter Dispatch button should use secondary outline styling');
+  assert.ok(appTsx.includes('role="status" aria-live="polite" aria-atomic="true"'), 'Status banner should have role="status" and polite aria-live');
+  assert.ok(appTsx.includes('role="group" aria-labelledby="quick-samples-label"'), 'Quick Samples should be grouped with programmatic label');
+  assert.ok(appTsx.includes('role="group" aria-label="Grievance letter language"'), 'Language switcher should have a programmatic group label');
+
+  const civicLogicTs = fs.readFileSync(path.join(rootDir, 'src/lib/civicLogic.ts'), 'utf8');
+  assert.ok(!civicLogicTs.includes('Saw-cut edges'), 'Road repair recommendation should avoid construction jargon');
 });
 
 test('accessibility: WCAG 2.2 AA contrast ratios pass across light, dark, and focus-ring palette tokens', () => {
@@ -78,8 +92,11 @@ test('accessibility: WCAG 2.2 AA contrast ratios pass across light, dark, and fo
     { name: 'Light body ink on white card', fg: '#0f172a', bg: '#ffffff', min: 4.5 },
     { name: 'Light muted ink on white card', fg: '#475569', bg: '#ffffff', min: 4.5 },
     { name: 'Light muted ink on field surface', fg: '#475569', bg: '#f1f5fb', min: 4.5 },
+    { name: 'Dropzone subcopy on field surface', fg: '#334155', bg: '#f1f5fb', min: 4.5 },
     { name: 'Dark body ink on dark card', fg: '#f1f5f9', bg: '#0d1a38', min: 4.5 },
-    { name: 'Dark muted ink on dark card', fg: '#94a3b8', bg: '#0d1a38', min: 4.5 },
+    { name: 'Dark muted ink on dark card', fg: '#cbd5e1', bg: '#0d1a38', min: 4.5 },
+    { name: 'Triage card label on dark navy panel', fg: '#cbd5e1', bg: '#102042', min: 4.5 },
+    { name: 'Triage card body text on dark navy panel', fg: '#e2e8f0', bg: '#102042', min: 4.5 },
     { name: 'Skip link text on navy-deep', fg: '#ffffff', bg: '#06112b', min: 4.5 },
     { name: 'Focus ring amber on navy-deep', fg: '#ff9f1c', bg: '#06112b', min: 3.0 },
     { name: 'High-contrast light mute on white', fg: '#1e293b', bg: '#ffffff', min: 7.0 },

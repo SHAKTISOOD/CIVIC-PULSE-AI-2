@@ -199,7 +199,7 @@ export const INITIAL_ANALYSIS: TriageAnalysis = {
     'Rapid crater expansion during rain.',
   ],
   recommended_fix:
-    'Saw-cut edges, compact aggregate base, and apply hot-mix asphalt patch.',
+    'Clean the damaged road surface, level the gravel base, and fill the pothole with a durable asphalt patch.',
   resources: [
     '1 – 2 PWD Road Crews',
     '1 JCB & Vibratory Roller',
@@ -630,7 +630,7 @@ const CATEGORY_PROFILES: Record<HazardCategory, CategoryProfile> = {
       'Rapid crater expansion during rain.',
     ],
     recommendedFix:
-      'Saw-cut edges, compact aggregate base, and apply hot-mix asphalt patch.',
+      'Clean the damaged road surface, level the gravel base, and fill the pothole with a durable asphalt patch.',
     resources: [
       '1 – 2 PWD Road Crews',
       '1 JCB & Vibratory Roller',
