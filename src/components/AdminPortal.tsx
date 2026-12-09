@@ -190,10 +190,11 @@ export function AdminPortal({
 
           {errorMsg && <div className="admin-error">{errorMsg}</div>}
 
-          <label className="admin-field">
+          <label className="admin-field" htmlFor="admin-email-input">
             Administrator Email
             <div className="admin-input-wrap">
               <input
+                id="admin-email-input"
                 type="email"
                 required
                 placeholder="Enter authorized email"
@@ -203,10 +204,11 @@ export function AdminPortal({
             </div>
           </label>
 
-          <label className="admin-field">
+          <label className="admin-field" htmlFor="admin-passphrase-input">
             {isSetup ? 'Set Security Passphrase' : 'Security Passphrase'}
             <div className="admin-input-wrap">
               <input
+                id="admin-passphrase-input"
                 type={showPass ? 'text' : 'password'}
                 required
                 placeholder="••••••••••••"
@@ -501,10 +503,10 @@ export function AdminPortal({
           <table className="ledger-table">
             <thead>
               <tr>
-                <th>Account</th>
-                <th>Role</th>
-                <th>Department</th>
-                <th>Action</th>
+                <th scope="col">Account</th>
+                <th scope="col">Role</th>
+                <th scope="col">Department</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
             <tbody>

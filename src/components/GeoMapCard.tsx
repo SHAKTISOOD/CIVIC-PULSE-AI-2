@@ -6,6 +6,7 @@ import type {
   LeafletMap,
   LeafletMarker,
 } from '../lib/browserUtils';
+import { ensureLeaflet } from '../lib/externalLibs';
 
 interface GeoMapCardProps {
   lat: number;
@@ -51,48 +52,75 @@ export function GeoMapCard({
 
   const [isSat, setIsSat] = useState(false);
   const [showHeat, setShowHeat] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
-    if (!mapElRef.current || !window.L || mapRef.current) return;
-    const L = window.L;
-    const map = L.map(mapElRef.current, { zoomControl: true }).setView([lat, lng], 15);
-    const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OSM',
-    }).addTo(map);
-    const sat = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: '© Esri' }
-    );
-    const heatGroup = L.layerGroup().addTo(map);
+    let cancelled = false;
+    let rafId = 0;
 
-    const marker = L.marker([lat, lng], { draggable: true }).addTo(map) as LeafletMarker;
-    marker.on('dragend', () => {
-      const pos = marker.getLatLng();
-      onSelectRef.current(pos.lat, pos.lng, 'GeoMap Pin Dragged');
-    });
-    map.on('click', (e) => {
-      onSelectRef.current(e.latlng.lat, e.latlng.lng, 'GeoMap Clicked');
-    });
+    const initMap = async () => {
+      const ready = await ensureLeaflet();
+      if (cancelled || !ready || !mapElRef.current || !window.L || mapRef.current) return;
 
-    mapRef.current = map;
-    markerRef.current = marker;
-    streetRef.current = street;
-    satRef.current = sat;
-    heatGroupRef.current = heatGroup;
+      const L = window.L;
+      const map = L.map(mapElRef.current, { zoomControl: true }).setView([lat, lng], 15);
+      const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OSM',
+      }).addTo(map);
+      const sat = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 19, attribution: '© Esri' }
+      );
+      const heatGroup = L.layerGroup().addTo(map);
+
+      const marker = L.marker([lat, lng], {
+        draggable: true,
+        alt: 'Civic hazard location pin',
+        title: 'Civic hazard location pin (drag to adjust)',
+      }).addTo(map) as LeafletMarker;
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        onSelectRef.current(pos.lat, pos.lng, 'GeoMap Pin Dragged');
+      });
+      map.on('click', (e) => {
+        onSelectRef.current(e.latlng.lat, e.latlng.lng, 'GeoMap Clicked');
+      });
+
+      // Ensure Leaflet's injected marker icon carries an explicit aria-label for assistive tech
+      const markerImg = mapElRef.current.querySelector('.leaflet-marker-icon');
+      if (markerImg) {
+        markerImg.setAttribute('aria-label', 'Civic hazard location pin — drag to adjust coordinates');
+      }
+
+      mapRef.current = map;
+      markerRef.current = marker;
+      streetRef.current = street;
+      satRef.current = sat;
+      heatGroupRef.current = heatGroup;
+      setMapReady(true);
+    };
+
+    // Defer third-party map boot until after initial paint so it never blocks FCP
+    rafId = window.requestAnimationFrame(() => {
+      void initMap();
+    });
 
     return () => {
-      map.remove();
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      mapRef.current?.remove();
       mapRef.current = null;
       markerRef.current = null;
       heatGroupRef.current = null;
+      setMapReady(false);
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
-    if (!map || !marker || !window.L) return;
+    if (!mapReady || !map || !marker || !window.L) return;
 
     map.setView([lat, lng], 16);
     marker.setLatLng([lat, lng]);
@@ -109,11 +137,11 @@ export function GeoMapCard({
         weight: 1,
       }).addTo(map);
     }
-  }, [lat, lng, accuracyMeters]);
+  }, [mapReady, lat, lng, accuracyMeters]);
 
   useEffect(() => {
     const heatGroup = heatGroupRef.current;
-    if (!heatGroup || !window.L) return;
+    if (!mapReady || !heatGroup || !window.L) return;
     heatGroup.clearLayers();
     for (const t of tickets) {
       if (!Number.isFinite(t.lat) || !Number.isFinite(t.lng)) continue;
@@ -128,14 +156,14 @@ export function GeoMapCard({
         .bindPopup(`<b>${escapeHtml(t.id)}</b><br>${escapeHtml(t.sub)} (${t.sev}/100)`)
         .addTo(heatGroup);
     }
-  }, [tickets]);
+  }, [mapReady, tickets]);
 
   useEffect(() => {
     if (visible && mapRef.current) {
       const timer = setTimeout(() => mapRef.current?.invalidateSize(), 150);
       return () => clearTimeout(timer);
     }
-  }, [visible]);
+  }, [visible, mapReady]);
 
   const handleToggleSat = () => {
     const map = mapRef.current;

@@ -53,46 +53,84 @@
       name="twitter:image:alt"
       content="CivicPulse AI civic hazard reporting dashboard"
     />
-    <!-- SEO: Performance resource hints (preconnect & dns-prefetch) -->
+    <!-- PERF: Preconnect & DNS-prefetch for external CDNs, map tiles, and geocoding origins -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://unpkg.com" crossorigin />
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+    <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+    <link rel="dns-prefetch" href="https://unpkg.com" />
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
+    <link rel="dns-prefetch" href="https://nominatim.openstreetmap.org" />
+    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    <!-- PERF: Critical above-the-fold CSS & metric-adjusted font fallbacks to prevent CLS (< 0.05) -->
+    <style>
+      @font-face {
+        font-family: 'Inter Fallback';
+        src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+        size-adjust: 107%;
+        ascent-override: 90%;
+        descent-override: 22%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'JetBrains Mono Fallback';
+        src: local('Consolas'), local('Menlo'), local('DejaVu Sans Mono'), local('Courier New');
+        size-adjust: 100%;
+        ascent-override: 97%;
+        descent-override: 25%;
+        line-gap-override: 0%;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html { font-size: 16px; }
+      body {
+        margin: 0;
+        font-family: 'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        min-height: 100vh;
+        background: linear-gradient(180deg, #1c64e8 0%, #123da3 36%, #081947 100%) fixed;
+        overflow-x: hidden;
+      }
+      #root { min-height: 100vh; display: flex; width: 100%; }
+      .cp-sidebar { width: 220px; min-width: 220px; height: 100vh; flex-shrink: 0; background: #06112b; }
+      .sky-banner { min-height: 102px; }
+      .map-box { height: 148px; min-height: 148px; }
+      @media (max-width: 920px) { .cp-sidebar { display: none; } }
+    </style>
+    <!-- PERF: Non-render-blocking async Google Fonts (display=swap) -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
-    <!-- SECURITY: Verified SHA-384 Subresource Integrity (SRI) + crossorigin="anonymous" on all third-party CDN assets -->
+    <!-- PERF & SECURITY: Non-render-blocking async Leaflet CSS with verified SHA-384 SRI -->
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
+      media="print"
+      onload="this.media='all'"
     />
-    <!-- SEO: Defer non-render-blocking scripts to improve LCP and Core Web Vitals while preserving execution order before main.tsx -->
-    <script
-      defer
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
-    <script
-      defer
-      src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
-      integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
-    <script
-      defer
-      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
-      integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      />
+      <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"
+      />
+    </noscript>
+    <!-- PERF: Leaflet JS, jsPDF, and QRCodeJS are loaded asynchronously after initial paint / on-demand with SHA-384 SRI via src/lib/externalLibs.ts -->
     <!-- SEO: Schema.org JSON-LD structured data (Organization, WebSite, WebApplication, BreadcrumbList, FAQPage) -->
     <script type="application/ld+json">
       {

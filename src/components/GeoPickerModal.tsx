@@ -5,6 +5,7 @@ import {
   type LeafletMap,
   type LeafletMarker,
 } from '../lib/browserUtils';
+import { ensureLeaflet } from '../lib/externalLibs';
 
 interface GeoPickerModalProps {
   open: boolean;
@@ -43,40 +44,53 @@ export function GeoPickerModal({
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
     setPendingLat(initialLat);
     setPendingLng(initialLng);
     void resolvePreview(initialLat, initialLng);
 
     const timer = setTimeout(() => {
-      if (!mapElRef.current || !window.L) return;
-      if (!mapRef.current) {
-        const L = window.L;
-        const map = L.map(mapElRef.current).setView([initialLat, initialLng], 16);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '© OSM',
-        }).addTo(map);
-        const marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(
-          map
-        ) as LeafletMarker;
-        marker.on('dragend', () => {
-          const p = marker.getLatLng();
-          void resolvePreview(p.lat, p.lng);
-        });
-        map.on('click', (e) => {
-          marker.setLatLng([e.latlng.lat, e.latlng.lng]);
-          void resolvePreview(e.latlng.lat, e.latlng.lng);
-        });
-        mapRef.current = map;
-        markerRef.current = marker;
-      } else {
-        mapRef.current.invalidateSize();
-        mapRef.current.setView([initialLat, initialLng], 16);
-        markerRef.current?.setLatLng([initialLat, initialLng]);
-      }
+      void (async () => {
+        const ready = await ensureLeaflet();
+        if (cancelled || !ready || !mapElRef.current || !window.L) return;
+        if (!mapRef.current) {
+          const L = window.L;
+          const map = L.map(mapElRef.current).setView([initialLat, initialLng], 16);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OSM',
+          }).addTo(map);
+          const marker = L.marker([initialLat, initialLng], {
+            draggable: true,
+            alt: 'Selected civic hazard pin',
+            title: 'Selected civic hazard pin (drag to adjust)',
+          }).addTo(map) as LeafletMarker;
+          marker.on('dragend', () => {
+            const p = marker.getLatLng();
+            void resolvePreview(p.lat, p.lng);
+          });
+          map.on('click', (e) => {
+            marker.setLatLng([e.latlng.lat, e.latlng.lng]);
+            void resolvePreview(e.latlng.lat, e.latlng.lng);
+          });
+          const markerImg = mapElRef.current.querySelector('.leaflet-marker-icon');
+          if (markerImg) {
+            markerImg.setAttribute('aria-label', 'Selected civic hazard pin — drag to adjust');
+          }
+          mapRef.current = map;
+          markerRef.current = marker;
+        } else {
+          mapRef.current.invalidateSize();
+          mapRef.current.setView([initialLat, initialLng], 16);
+          markerRef.current?.setLatLng([initialLat, initialLng]);
+        }
+      })();
     }, 80);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [open, initialLat, initialLng]);
 
   const handleUseLiveGps = () => {
@@ -143,7 +157,12 @@ export function GeoPickerModal({
               Click anywhere on the GeoMap or drag the marker to fine-tune the exact hazard coordinates.
             </p>
             <div className="picker-map-wrap">
-              <div ref={mapElRef} className="leaflet-container-box" />
+              <div
+                ref={mapElRef}
+                className="leaflet-container-box"
+                role="region"
+                aria-label="Interactive GeoMap pin picker"
+              />
             </div>
             <div className="bg-[#071229] border border-white/15 rounded-lg p-2.5 text-[11.5px]">
               <div>

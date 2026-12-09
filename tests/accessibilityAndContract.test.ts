@@ -82,6 +82,18 @@ test('accessibility & HTML contract: lang, viewport, single H1, landmarks, skip 
   assert.ok(appTsx.includes('role="status" aria-live="polite" aria-atomic="true"'), 'Status banner should have role="status" and polite aria-live');
   assert.ok(appTsx.includes('role="group" aria-labelledby="quick-samples-label"'), 'Quick Samples should be grouped with programmatic label');
   assert.ok(appTsx.includes('role="group" aria-label="Grievance letter language"'), 'Language switcher should have a programmatic group label');
+  assert.ok(appTsx.includes('htmlFor="privacy-consent-checkbox"'), 'Consent checkbox must have explicit htmlFor/id label association');
+  assert.ok(!appTsx.includes('role="button"\n                      tabIndex={0}\n                      aria-label="Upload civic hazard photo'), 'Dropzone must not nest interactive buttons inside role="button"');
+
+  // Performance & CLS stability contract: async stylesheets, metric-adjusted font fallbacks, preconnect, no blocking third-party scripts
+  assert.ok(indexHtml.includes("font-family: 'Inter Fallback'"), 'Missing metric-adjusted Inter Fallback @font-face in critical CSS');
+  assert.ok(indexHtml.includes('media="print"') && indexHtml.includes("onload=\"this.media='all'\""), 'External stylesheets must load asynchronously without blocking FCP');
+  assert.ok(indexHtml.includes('<link rel="preconnect" href="https://cdnjs.cloudflare.com"'), 'Missing preconnect for cdnjs.cloudflare.com');
+  assert.ok(!indexHtml.includes('jspdf.umd.min.js'), 'jsPDF should be lazy-loaded on demand instead of in index.html');
+  assert.ok(!indexHtml.includes('qrcode.min.js'), 'QRCodeJS should be lazy-loaded on demand instead of in index.html');
+
+  const externalLibsTs = fs.readFileSync(path.join(rootDir, 'src/lib/externalLibs.ts'), 'utf8');
+  assert.ok(externalLibsTs.includes('sha384-'), 'Async external script loader must retain SHA-384 SRI integrity hashes');
 
   const civicLogicTs = fs.readFileSync(path.join(rootDir, 'src/lib/civicLogic.ts'), 'utf8');
   assert.ok(!civicLogicTs.includes('Saw-cut edges'), 'Road repair recommendation should avoid construction jargon');

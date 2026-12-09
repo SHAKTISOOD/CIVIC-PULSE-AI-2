@@ -13,6 +13,7 @@ import { GeoPickerModal } from './components/GeoPickerModal';
 import { TicketDrawerModal } from './components/TicketDrawerModal';
 // ANIM: Lightweight IntersectionObserver & requestAnimationFrame count-up hooks
 import { useCountUp, useInViewOnce } from './lib/useMotionEffects';
+import { ensurePdfLibs } from './lib/externalLibs';
 import {
   ALLOWED_UPLOAD_IMAGE_TYPES,
   MAX_UPLOAD_FILE_BYTES,
@@ -883,7 +884,12 @@ export default function App() {
     showToast('Exported civicpulse-report.xls');
   };
 
-  const handleDownloadPdf = (allTickets?: CivicTicket[]) => {
+  const handleDownloadPdf = async (allTickets?: CivicTicket[]) => {
+    const libsReady = await ensurePdfLibs();
+    if (!libsReady) {
+      showToast('Unable to load PDF generator right now. Please retry.', true);
+      return;
+    }
     const res = generatePdfWithQr({
       customTickets: allTickets ?? null,
       analysis,
@@ -1335,30 +1341,41 @@ export default function App() {
       <nav className="mobile-nav" aria-label="Mobile Navigation">
         <button
           type="button"
+          aria-label="Home dashboard"
+          aria-current={activeView === 'dashboard' ? 'page' : undefined}
           className={activeView === 'dashboard' ? 'on' : ''}
           onClick={() => setActiveView('dashboard')}
         >
-          🏠<span>Home</span>
+          <span aria-hidden="true">🏠</span>
+          <span>Home</span>
         </button>
         <button
           type="button"
+          aria-label="Live civic ledger"
+          aria-current={activeView === 'ledger' ? 'page' : undefined}
           className={activeView === 'ledger' ? 'on' : ''}
           onClick={() => setActiveView('ledger')}
         >
-          📋<span>Ledger</span>
+          <span aria-hidden="true">📋</span>
+          <span>Ledger</span>
         </button>
         <button
           type="button"
+          aria-label="Capture hazard photo with camera"
           onClick={() => cameraInputRef.current?.click()}
         >
-          📷<span>Capture</span>
+          <span aria-hidden="true">📷</span>
+          <span>Capture</span>
         </button>
         <button
           type="button"
+          aria-label="Track civic complaints"
+          aria-current={activeView === 'tracker' ? 'page' : undefined}
           className={activeView === 'tracker' ? 'on' : ''}
           onClick={() => setActiveView('tracker')}
         >
-          🔍<span>Track</span>
+          <span aria-hidden="true">🔍</span>
+          <span>Track</span>
         </button>
       </nav>
 
@@ -1424,13 +1441,14 @@ export default function App() {
               <div className="header-controls">
                 <button
                   type="button"
-                  className="pill-btn"
+                  className="pill-btn header-loc-pill"
                   title="Click to re-detect live GPS location via GeoMap"
+                  aria-label={`Current location: ${city}. Click to re-detect live GPS location`}
                   onClick={() => autoDetectGeoLocation(false)}
                 >
-                  <span>🛰️</span>
-                  <span>{city}</span>
-                  <span>↻</span>
+                  <span aria-hidden="true">🛰️</span>
+                  <span className="header-loc-text">{city}</span>
+                  <span aria-hidden="true">↻</span>
                 </button>
 
                 <select
@@ -1494,6 +1512,7 @@ export default function App() {
                   type="button"
                   className="pill-btn"
                   title="Start Quick Guided Tour"
+                  aria-label="Start quick guided tour"
                   onClick={() => {
                     setTourIdx(0);
                     setTourOpen(true);
@@ -1506,9 +1525,10 @@ export default function App() {
                   type="button"
                   className="pill-btn"
                   title="Check Backend & Gemini API Connection"
+                  aria-label={`System status: ${isOnline ? 'Online' : 'Offline'}. Check backend connection`}
                   onClick={() => void handleCheckBackendHealth()}
                 >
-                  <span className={`status-dot ${isOnline ? '' : 'off'}`} />
+                  <span className={`status-dot ${isOnline ? '' : 'off'}`} aria-hidden="true" />
                   <span>{isOnline ? 'Online' : 'Offline'}</span>
                   {queuedCount > 0 && (
                     <span className="bg-orange-500 px-1.5 py-0.5 rounded-full text-[10px]">
@@ -1687,9 +1707,6 @@ export default function App() {
 
                   {inputMode === 'photo' && (
                     <div
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Upload civic hazard photo by clicking or dropping an image"
                       className={`dropzone ${isDragging ? 'drag' : ''}`}
                       onDragOver={(e) => {
                         e.preventDefault();
@@ -1698,12 +1715,6 @@ export default function App() {
                       onDragLeave={() => setIsDragging(false)}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          fileInputRef.current?.click();
-                        }
-                      }}
                     >
                       <div className="dropzone-main">
                         Drag &amp; drop an image or click to upload
@@ -1715,6 +1726,7 @@ export default function App() {
                         <button
                           type="button"
                           className="mini-pill"
+                          aria-label="Choose hazard photo file from device"
                           onClick={(e) => {
                             e.stopPropagation();
                             fileInputRef.current?.click();
@@ -1725,6 +1737,7 @@ export default function App() {
                         <button
                           type="button"
                           className="mini-pill"
+                          aria-label="Capture hazard photo with live camera"
                           onClick={(e) => {
                             e.stopPropagation();
                             cameraInputRef.current?.click();
@@ -1900,24 +1913,27 @@ export default function App() {
                   </div>
 
                   <div className="privacy-row">
-                    <label>
+                    <label htmlFor="privacy-blur-checkbox">
                       <input
+                        id="privacy-blur-checkbox"
                         type="checkbox"
                         checked={blurPrivacy}
                         onChange={(e) => setBlurPrivacy(e.target.checked)}
                       />{' '}
                       Blur faces/plates
                     </label>
-                    <label>
+                    <label htmlFor="privacy-anon-checkbox">
                       <input
+                        id="privacy-anon-checkbox"
                         type="checkbox"
                         checked={anonymousMode}
                         onChange={(e) => setAnonymousMode(e.target.checked)}
                       />{' '}
                       Anonymous
                     </label>
-                    <label>
+                    <label htmlFor="privacy-consent-checkbox">
                       <input
+                        id="privacy-consent-checkbox"
                         type="checkbox"
                         checked={consentChecked}
                         onChange={(e) => setConsentChecked(e.target.checked)}
@@ -1940,6 +1956,7 @@ export default function App() {
                         type="button"
                         className="edit-btn"
                         title="Auto-detect GPS"
+                        aria-label="Auto-detect live GPS coordinates"
                         onClick={() => autoDetectGeoLocation(false)}
                       >
                         📡 GPS
@@ -1948,6 +1965,7 @@ export default function App() {
                         type="button"
                         className="edit-btn"
                         title="Pick exact pin on GeoMap"
+                        aria-label="Pick exact location pin on GeoMap"
                         onClick={() => setGeoPickerOpen(true)}
                       >
                         🗺️ Map
@@ -2003,6 +2021,7 @@ export default function App() {
                           type="button"
                           className="incident-pill"
                           title="Read Summary Aloud"
+                          aria-label="Listen to triage summary aloud"
                           onClick={handleSpeakSummary}
                         >
                           🔊 Listen
@@ -2011,6 +2030,7 @@ export default function App() {
                           type="button"
                           className="incident-pill"
                           title="Copy Incident ID"
+                          aria-label={`Copy incident ID ${analysis.id}`}
                           onClick={() => {
                             void navigator.clipboard?.writeText(analysis.id);
                             showToast('Incident ID copied');
@@ -2345,6 +2365,7 @@ export default function App() {
                       <button
                         type="button"
                         className="act-btn"
+                        aria-label="Copy grievance letter text"
                         onClick={() => {
                           void navigator.clipboard?.writeText(grievanceDraft);
                           showToast('Grievance letter copied');
@@ -2355,13 +2376,15 @@ export default function App() {
                       <button
                         type="button"
                         className="act-btn"
-                        onClick={() => handleDownloadPdf()}
+                        aria-label="Download grievance dossier as PDF with QR code"
+                        onClick={() => void handleDownloadPdf()}
                       >
                         📄 PDF+QR
                       </button>
                       <button
                         type="button"
                         className="act-btn"
+                        aria-label="Share grievance letter"
                         onClick={() => {
                           if (navigator.share) {
                             void navigator.share({
@@ -2380,6 +2403,7 @@ export default function App() {
                       <button
                         type="button"
                         className="act-btn letter-dispatch-btn"
+                        aria-label="Dispatch grievance letter report"
                         disabled={submitting}
                         onClick={() => void handleDispatchTicket()}
                       >
@@ -2468,11 +2492,13 @@ export default function App() {
                       <span aria-hidden="true">📊</span>
                       <span>City Analytics &amp; Predictive Alert</span>
                     </h2>
-                    <div className="range-tabs">
+                    <div className="range-tabs" role="group" aria-label="Analytics trend range">
                       {(['7D', '30D', '90D'] as TrendRange[]).map((range) => (
                         <button
                           key={range}
                           type="button"
+                          aria-label={`Show ${range} analytics trend`}
+                          aria-pressed={trendRange === range}
                           className={`range-btn ${trendRange === range ? 'active' : ''}`}
                           onClick={() => setTrendRange(range)}
                         >
@@ -2591,6 +2617,8 @@ export default function App() {
                       height="76"
                       viewBox="0 0 100 100"
                       className="shrink-0"
+                      role="img"
+                      aria-label="Geo-Zone Civic Health polygon map showing scores for East Corridor, North Sector, Core Pin, and South Ring"
                     >
                       <polygon
                         className={`ward-poly ward-poly-anim ${hoveredZoneIdx === 2 ? 'is-hovered' : ''}`}
@@ -3130,7 +3158,7 @@ export default function App() {
         onSaveDept={handleAdminSaveDept}
         onLogAudit={handleAdminLogAudit}
         onExportCsv={handleExportCsv}
-        onExportPdf={() => handleDownloadPdf(tickets)}
+        onExportPdf={() => void handleDownloadPdf(tickets)}
         onToast={showToast}
       />
 

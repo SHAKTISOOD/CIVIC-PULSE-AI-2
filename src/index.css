@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  src: local('Consolas'), local('Menlo'), local('DejaVu Sans Mono'), local('Courier New');
+  size-adjust: 100%;
+  ascent-override: 97%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
 :root {
   --navy-deep: #06112b;
   --navy-mid: #0a1c4a;
@@ -14,7 +32,7 @@
   --em: #159d75;
   --amb: #f59e0b;
   --red: #e5484d;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, monospace;
   --radius: 14px;
   --shadow: 0 12px 30px rgba(4, 12, 32, 0.36);
   --font-scale: 1;
@@ -55,7 +73,7 @@ html {
 
 body {
   margin: 0;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: 'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
   color: var(--ink);
   min-height: 100vh;
   background: linear-gradient(180deg, #1c64e8 0%, #123da3 36%, #081947 100%) fixed;
@@ -149,6 +167,7 @@ a {
 /* SIDEBAR */
 .cp-sidebar {
   width: 220px;
+  min-width: 220px;
   background: linear-gradient(180deg, #050e24 0%, #09183e 65%, #06112b 100%);
   color: #fff;
   padding: 15px 12px 14px;
@@ -224,6 +243,7 @@ a {
   position: relative;
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
+  height: 228px;
   min-height: 228px;
   display: flex;
   flex-direction: column;
@@ -308,6 +328,7 @@ a {
 
 .sky-banner {
   position: relative;
+  min-height: 102px;
   padding: 14px 22px 12px;
   background:
     radial-gradient(680px 190px at 32% 72%, rgba(255, 194, 102, 0.6) 0%, transparent 70%),
@@ -391,6 +412,19 @@ a {
   transform: translateY(-1px);
 }
 
+.header-loc-pill {
+  max-width: 215px;
+}
+
+.header-loc-text {
+  display: inline-block;
+  max-width: 152px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 .pill-select {
   cursor: pointer;
 }
@@ -446,9 +480,11 @@ a {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 13px;
+  min-height: 82px;
 }
 
 .kpi-card {
+  min-height: 80px;
   border-radius: 13px;
   padding: 12px 14px;
   color: #fff;
@@ -517,6 +553,7 @@ a {
   font-weight: 800;
   letter-spacing: -0.5px;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-val-impact {
@@ -559,6 +596,7 @@ a {
   grid-template-columns: 312px minmax(0, 1fr) 304px;
   gap: 14px;
   align-items: stretch;
+  min-height: 540px;
 }
 
 /* LEFT: REPORT CARD */
@@ -572,6 +610,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-height: 540px;
 }
 
 .card-head {
@@ -636,6 +675,7 @@ a {
   background: var(--field);
   border-radius: 10px;
   padding: 10px;
+  min-height: 104px;
   text-align: center;
   cursor: pointer;
   transition: 0.18s;
@@ -1045,6 +1085,7 @@ a {
   overflow: hidden;
   color: #fff;
   flex: 1;
+  min-height: 540px;
   display: flex;
   flex-direction: column;
 }
@@ -1052,6 +1093,7 @@ a {
 .analysis-banner {
   background: linear-gradient(90deg, #d8e4f5, #eef4fc);
   color: #0f172a;
+  min-height: 44px;
   padding: 8px 14px;
   display: flex;
   align-items: center;
@@ -1185,6 +1227,7 @@ a {
   font-size: 30px;
   font-weight: 800;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .gauge-denom {
@@ -1221,6 +1264,10 @@ a {
   flex: 1;
 }
 
+.meta-item {
+  min-height: 34px;
+}
+
 .meta-item small {
   display: block;
   font-size: 10px;
@@ -1234,6 +1281,7 @@ a {
   gap: 5px;
   font-size: 12.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .conf-bar {
@@ -1413,12 +1461,19 @@ a {
   font-weight: 800;
 }
 
+.map-card {
+  min-height: 206px;
+}
+
 .map-box {
   position: relative;
   height: 148px;
+  min-height: 148px;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--line);
+  background: linear-gradient(135deg, #dce8f8 0%, #c8dcf2 100%);
+  contain: layout paint;
   z-index: 1;
 }
 
@@ -1450,6 +1505,7 @@ a {
   flex-direction: column;
   gap: 7px;
   flex: 1;
+  min-height: 320px;
 }
 
 .letter-top {
@@ -1588,6 +1644,7 @@ a {
   display: grid;
   grid-template-columns: 1.55fr 1.25fr 0.85fr;
   gap: 14px;
+  min-height: 244px;
 }
 
 .dark-panel {
@@ -1597,6 +1654,7 @@ a {
   padding: 12px 14px;
   color: #fff;
   box-shadow: var(--shadow);
+  min-height: 236px;
 }
 
 .panel-head {
@@ -2061,7 +2119,21 @@ a {
   .right-col,
   .bottom-grid,
   .admin-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-grid > *,
+  .right-col > *,
+  .bottom-grid > *,
+  .admin-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dark-panel {
+    overflow-x: auto;
+  }
+  .cp-main {
+    max-width: 100%;
+    overflow-x: clip;
   }
 }
 
